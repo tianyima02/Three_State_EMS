@@ -93,16 +93,16 @@ print(rho_sim_1, rho_sim_2, MRT_1, MRT_2)
 
 ## Icons
 
-| Icon                                          | Action                                                       |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| Joint unit                                    | Drag from the sidebar to add a station.<br>Drag units on the map to change their location.<br>Right-click to delete from the map |
-| Fire unit                                     | Drag from the sidebar to add a unit.<br>Drag units on the map to change their location.<br>Right-click to delete a unit from the map. |
-| Medical unit                                  | Drag from the sidebar to add a unit.<br>Drag units on the map to change their location.<br>Right-click to delete a unit from the map. |
-| Begin evaluation                              | Left-click to run.                                           |
-| Allocate units<br>based on real configuration | Left-click to show the configuration.                        |
-| Switch between<br>fire and EMS assessment     | Left-click to switch.                                        |
-| Show or hide<br>unit utilization              | Left-click to switch.                                        |
-| Clear all units on the map                    | Left-click to clear.                                         |
+|Icon| Meaning                                | Action                                                       |
+| -- | --------------------------------------------- | ------------------------------------------------------------ |
+|<img src="./assets/joint.png" alt="joint" style="zoom:50%;" />| Joint unit                                    | Drag from the sidebar to add a station.<br>Drag units on the map to change their location.<br>Right-click to delete from the map |
+|<img src="./assets/fire.png" alt="fire" style="zoom:50%;" />| Fire unit                                     | Drag from the sidebar to add a unit.<br>Drag units on the map to change their location.<br>Right-click to delete a unit from the map. |
+|<img src="./assets/med.png" alt="med" style="zoom:50%;" />| Medical unit                                  | Drag from the sidebar to add a unit.<br>Drag units on the map to change their location.<br>Right-click to delete a unit from the map. |
+|<img src="./assets/start.png" alt="start" style="zoom:4%;" />| Begin evaluation                              | Left-click to run.                                           |
+|<img src="./assets/stpaul.jpg" alt="stpaul" style="zoom:5%;" />| Allocate units<br>based on real configuration | Left-click to show the configuration.                        |
+|<img src="./assets/switch.png" alt="switch" style="zoom:6%;" />| Switch between<br>fire and EMS assessment     | Left-click to switch.                                        |
+|<img src="./assets/uti.png" alt="uti" style="zoom:35%;" />| Show or hide<br>unit utilization              | Left-click to switch.                                        |
+|<img src="./assets/clear-icon.png" alt="clear-icon" style="zoom:6%;" />| Clear all units on the map                    | Left-click to clear.                                         |
 
 ## Implementations
 
