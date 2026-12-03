@@ -57,6 +57,7 @@ class Two_State_Hypercube:
         self.keys = ['N', 'K', 'Lambda', 'Mu', 'frac_j', 't_mat', 'pre_list', 'pol']
         self.rho_approx = None
         self.q_nj = None
+        self.compiled_demand = None
         self.P_n = None
         self.G = None
         self.Q = None
@@ -132,14 +133,18 @@ class Two_State_Hypercube:
                 self.P_n = p_n
                 self.Cal_Q(p_n=p_n, r=offered_load / n_units)
 
-            for i in range(n_units):
-                value = 1
-                for k in range(n_units):
-                    prod_g_j = 0
-                    for j in self.G[i][k]:
-                        prod_g_j += lam * frac_j[j] * self.Q[k] * np.prod(rho_total[pre_list[j, :k]])
-                    value += prod_g_j / mu
-                rho_i_next[i] = (1 - ((1 - rho_i) * alpha)[i]) * (1 - 1 / value)
+            if self.compiled_demand is not None:
+                values = self.compiled_demand.dispatch_values(rho_total, self.Q, lam, mu)
+                rho_i_next = (1 - (1 - rho_i) * alpha) * (1 - 1 / values)
+            else:
+                for i in range(n_units):
+                    value = 1
+                    for k in range(n_units):
+                        prod_g_j = 0
+                        for j in self.G[i][k]:
+                            prod_g_j += lam * frac_j[j] * self.Q[k] * np.prod(rho_total[pre_list[j, :k]])
+                        value += prod_g_j / mu
+                    rho_i_next[i] = (1 - ((1 - rho_i) * alpha)[i]) * (1 - 1 / value)
 
             if abs(rho_i_next - rho_i).max() < epsilon:
                 self.rho_approx = rho_i_next
@@ -168,7 +173,13 @@ class Two_State_Hypercube:
             for n in range(n_units):
                 q_nj[j, pre_j[n]] = self.Q[n] * np.prod(rho[pre_j[:n]]) * (1 - rho[pre_j[n]])
             q_nj[j, :] /= q_nj[j, :].sum()
-            q_nj[j, :] *= frac_j[j] * (1 - p_n[-1])
+            if self.compiled_demand is None:
+                q_nj[j, :] *= frac_j[j] * (1 - p_n[-1])
+
+        if self.compiled_demand is not None:
+            # Conditioning on the tract cancels its demand share. Only the citywide mean needs the weights.
+            mrt_j = np.sum(q_nj * t_mat, axis=1) / np.sum(q_nj, axis=1)
+            return self.compiled_demand.mean_response(mrt_j), mrt_j
 
         q_nj /= q_nj.sum()
         self.q_nj = q_nj

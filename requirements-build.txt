@@ -1,0 +1,2 @@
+pygbag==0.9.3
+ziglang==0.14.1

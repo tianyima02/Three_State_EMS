@@ -2,7 +2,7 @@
 
 This code is for the algorithm we developed in the paper "Approximating the Performance of Three-State Emergency Service Systems." It includes an interactive tool using real EMS data to aid the operational decisions of EMS managers.
 
-In this project, we provide the code for the algorithm discussed in the paper, which analyzes the three-state emergency service system using an exact method, our approximation method, and simulation. Additionally, an [interactive interface](https://tianyima02.github.io/Three_State_EMS/) is available, demonstrating how our algorithm and code can be applied in a real-life scenario. Users can drag and allocate different units and receive immediate results. A demonstration [video](https://github.com/tianyima02/Three_State_EMS/blob/main/Interactive_Interface/interface.mp4) (needs to be downloaded) is also provided.
+The code analyzes a three-state emergency service system using an exact method, our approximation, and simulation. In the St. Paul demonstration, users can drag units onto a map and compare predicted response times and utilization. [Open the interactive map](https://tianyima02.github.io/Three_State_EMS/) or [watch the demonstration video](https://tianyima02.github.io/Three_State_EMS/interface.mp4).
 
 <img src="assets/Saint_Paul.png" width="600"/>
 
@@ -29,6 +29,25 @@ In this project, we provide the code for the algorithm discussed in the paper, w
   4. It may take a while until you see a webpage that shows a map. Then, you can interact with the map!
 
 
+
+## Publishing the interactive tool
+
+GitHub Pages serves the prebuilt map and `interface.mp4` from `Map_Tool/build/web/`. The browser calls a compiled WebAssembly module for the demand-weighted dispatch terms and citywide mean response times. The map geography and station markers are part of the public demonstration.
+
+To deploy at the existing address, select **Settings → Pages → Build and deployment → Source → GitHub Actions**. Pushing to `main` or `master` runs **Deploy St. Paul Map**. To publish an existing commit, open the workflow under **Actions** and select **Run workflow**. [GitHub Pages settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+To preview the prepared site locally, run this command from the repository root and open `http://localhost:8000/`. The browser loads the Pygbag runtime from its CDN on first use.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory Map_Tool/build/web
+```
+
+To rebuild with the private calibration, keep `model/demand.json` in your local working copy and run the following commands from the repository root using Python 3.11. Commit the regenerated files in `Map_Tool/build/web/` to publish them.
+
+```sh
+python -m pip install -r requirements-build.txt
+python tools/build_pages.py
+```
 
 # Algorithm Codes
 
