@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 /Map_Tool/build/web-cache/
 /model/demand.json
+/model/calibration.py
+/model/travel_time.c

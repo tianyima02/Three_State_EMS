@@ -8,7 +8,7 @@ import pygame
 from pygame.locals import K_BACKSPACE, K_DELETE, K_ESCAPE, KEYDOWN, MOUSEBUTTONDOWN, MOUSEBUTTONUP, MOUSEMOTION, QUIT
 
 import Three_States as dm
-from regional_demand import configure_demand, wait_for_browser_model
+from regional_demand import configure_demand, model_inputs, response_times, wait_for_browser_model
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -582,29 +582,17 @@ class MapHypercubeGame:
             self.clear_analysis()
             return
 
-        distance_matrix = get_distance(latlong_list) * 1.37
-        distance_matrix = distance_matrix / 1600.0
-
-        mask_long = distance_matrix > 0.7712735431536174
-        distance_matrix[mask_long] = (distance_matrix[mask_long] * 111.51113889304331 + 86.005591195132666) / 60.0
-        distance_matrix[~mask_long] = 195.86302790816589 * np.sqrt(distance_matrix[~mask_long]) / 60.0
+        rates, travel_times = model_inputs(get_distance(latlong_list))
 
         units_e = np.array([idx for idx in range(n_units) if idx not in range(n_1, n_1 + n_2)])
         units_f = np.array([idx for idx in range(n_units) if idx not in range(n_1)])
 
-        t_mat_1 = distance_matrix[:, units_e]
-        t_mat_2 = distance_matrix[:, units_f]
+        t_mat_1 = travel_times[:, units_e]
+        t_mat_2 = travel_times[:, units_f]
         pre_list_1 = t_mat_1.argsort(axis=1)
         pre_list_2 = t_mat_2.argsort(axis=1)
 
-        hypercube = dm.Three_State_Hypercube(
-            {
-                "Lambda_1": 57.80867911518289,
-                "Mu_1": 42.17,
-                "Lambda_2": 40.266999999999996,
-                "Mu_2": 51.3,
-            }
-        )
+        hypercube = dm.Three_State_Hypercube(rates)
         hypercube.Update_Parameters(
             N=n_units,
             N_1=n_1,
@@ -623,10 +611,8 @@ class MapHypercubeGame:
         self.rho_f = hypercube.sub2.rho_approx
         mrt_1, mrt_2, mrt_1_j, mrt_2_j = hypercube.Get_MRT_Approx_3state()
 
-        self.time_e = np.asarray(mrt_1_j + 1.75)
-        self.time_f = np.asarray(mrt_2_j + 1.67 - 0.04)
-        self.mean_e = float(mrt_1 + 1.75)
-        self.mean_f = float(mrt_2 + 1.67 - 0.04)
+        self.mean_e, self.time_e = response_times(0, mrt_1, mrt_1_j)
+        self.mean_f, self.time_f = response_times(1, mrt_2, mrt_2_j)
 
         self.color_map_e = np.clip(((self.time_e - 4) * 20 / 6).astype(int), 0, 19)
         self.color_map_f = np.clip(((self.time_f - 4) * 20 / 6).astype(int), 0, 19)

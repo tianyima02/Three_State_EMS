@@ -32,7 +32,7 @@ The code analyzes a three-state emergency service system using an exact method, 
 
 ## Publishing the interactive tool
 
-GitHub Pages serves the prebuilt map and `interface.mp4` from `Map_Tool/build/web/`. The browser calls a compiled WebAssembly module for the demand-weighted dispatch terms and citywide mean response times. The map geography and station markers are part of the public demonstration.
+GitHub Pages serves the prebuilt map and `interface.mp4` from `Map_Tool/build/web/`. The browser uses a compiled WebAssembly module for travel times and demand-weighted calculations. The map geography and station markers are part of the public demonstration.
 
 To deploy at the existing address, select **Settings → Pages → Build and deployment → Source → GitHub Actions**. Pushing to `main` or `master` runs **Deploy St. Paul Map**. To publish an existing commit, open the workflow under **Actions** and select **Run workflow**. [GitHub Pages settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
@@ -42,7 +42,7 @@ To preview the prepared site locally, run this command from the repository root 
 python -m http.server 8000 --bind 127.0.0.1 --directory Map_Tool/build/web
 ```
 
-To rebuild with the private calibration, keep `model/demand.json` in your local working copy and run the following commands from the repository root using Python 3.11. Commit the regenerated files in `Map_Tool/build/web/` to publish them.
+To rebuild from the offline source, keep the calibration in `model/calibration.py`, the travel-time implementation in `model/travel_time.c`, and the demand weights in `model/demand.json`. Run the following commands from the source directory using Python 3.11. Commit the regenerated files in `Map_Tool/build/web/` to publish them.
 
 ```sh
 python -m pip install -r requirements-build.txt

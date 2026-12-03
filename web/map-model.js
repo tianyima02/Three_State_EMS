@@ -16,7 +16,30 @@
             return model.memory.buffer;
         }
 
+        function copyInputs(values) {
+            const input = new Float64Array(reserve(base + values.length * 8), base, values.length);
+            loadedOrder = null;
+            input.set(values);
+            return input;
+        }
+
         return {
+            offeredLoads() {
+                return JSON.stringify([model.offered_load(0), model.offered_load(1)]);
+            },
+
+            travelTimes(encoded) {
+                const times = copyInputs(JSON.parse(encoded));
+                model.travel_times(times.length, base);
+                return JSON.stringify(Array.from(times));
+            },
+
+            responseTimes(service, encoded) {
+                const times = copyInputs(JSON.parse(encoded));
+                model.response_times(service, times.length, base);
+                return JSON.stringify(Array.from(times));
+            },
+
             prepare(service, encoded) {
                 const rows = JSON.parse(encoded);
                 const n = rows[0].length;
@@ -47,9 +70,7 @@
             meanResponse(service, encoded) {
                 const times = JSON.parse(encoded);
                 if (times.length !== tracts) throw new Error("Expected one response time per tract.");
-                const buffer = reserve(base + tracts * 8);
-                loadedOrder = null;
-                new Float64Array(buffer, base, tracts).set(times);
+                copyInputs(times);
                 return model.mean_response(service, base);
             }
         };

@@ -1,4 +1,4 @@
-"""Build the public Pygbag site from the private repository."""
+"""Build the public Pygbag site using the local calibration."""
 
 import argparse
 import hashlib
@@ -12,6 +12,7 @@ import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
+from runpy import run_path
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +27,8 @@ PUBLIC_FILES = {"index.html", "favicon.png", "map_tool.apk", "map_tool.tar.gz",
 
 
 def compile_model(work, destination):
+    calibration = run_path(str(MODEL / "calibration.py"))
+    (work / "map_parameters.h").write_text(calibration["wasm_header"](), encoding="ascii")
     with (MODEL / "demand.json").open(encoding="utf-8") as source:
         data = json.load(source)
     weights = [data["ems"], data["fire"]]
@@ -37,15 +40,16 @@ def compile_model(work, destination):
     (work / "calibration.h").write_text(
         f"#define TRACTS {tracts}\nstatic const double demand[2][TRACTS] = {{\n"
         + ",\n".join(rows) + "\n};\n", encoding="ascii")
-    exports = ("tract_count", "dispatch_values", "mean_response", "__heap_base")
+    exports = ("tract_count", "dispatch_values", "mean_response", "offered_load", "travel_times",
+               "response_times", "__heap_base")
     subprocess.run([
         sys.executable, "-m", "ziglang", "cc", "-target", "wasm32-freestanding",
-        "-O2", "-ffreestanding", "-fno-builtin", "-ffp-contract=off", "-nostdlib",
+        "-O2", "-ffreestanding", "-fno-builtin", "-fno-math-errno", "-ffp-contract=off", "-nostdlib",
         "-Wl,--no-entry", "-Wl,--export-memory", "-Wl,--strip-all",
         *(f"-Wl,--export={name}" for name in exports),
-        "-I", str(work), str(MODEL / "demand.c"), "-o", str(destination)
+        "-I", str(work), str(MODEL / "demand.c"), str(MODEL / "travel_time.c"), "-o", str(destination)
     ], check=True)
-    return weights
+    return weights, calibration["PRIVATE_VALUES"]
 
 
 def package_app(work):
@@ -63,7 +67,7 @@ def package_app(work):
     return app / "build" / "web", {"assets/" + name.as_posix() for name in sources}
 
 
-def check_public_files(site, expected_members, weights):
+def check_public_files(site, expected_members, weights, private_values):
     if {p.name for p in site.iterdir()} != PUBLIC_FILES:
         raise ValueError("Unexpected files in the Pages artifact.")
     with zipfile.ZipFile(site / "map_tool.apk") as apk, tarfile.open(site / "map_tool.tar.gz") as tar:
@@ -81,6 +85,8 @@ def check_public_files(site, expected_members, weights):
     numbers = {float(token) for token in re.findall(rb"\d+\.\d+(?:[eE][-+]?\d+)?", b"\n".join(public_text))}
     if any(set(row).issubset(numbers) for row in weights):
         raise ValueError("A private demand table appears in the public text.")
+    if numbers.intersection(private_values):
+        raise ValueError("A private calibration value appears in the public text.")
     if (site / "map-model.wasm").read_bytes()[:8] != b"\0asm\x01\0\0\0":
         raise ValueError("Expected a compiled WebAssembly module.")
 
@@ -89,7 +95,7 @@ def build(output):
     with tempfile.TemporaryDirectory(prefix="map-pages-") as temp:
         work = Path(temp)
         site, members = package_app(work)
-        weights = compile_model(work, site / "map-model.wasm")
+        weights, private_values = compile_model(work, site / "map-model.wasm")
         shutil.copyfile(WEB / "map-model.js", site / "map-model.js")
         shutil.copyfile(ROOT / "Interactive_Interface" / "interface.mp4", site / "interface.mp4")
         (site / ".nojekyll").touch()
@@ -106,7 +112,7 @@ def build(output):
                 raise ValueError(f"The Pygbag shell is missing {name}.")
             html = html.replace(f'"{name}"', f'"{name}?v={version}"')
         index.write_text(html, encoding="utf-8")
-        check_public_files(site, members, weights)
+        check_public_files(site, members, weights, private_values)
 
         output.mkdir(parents=True, exist_ok=True)
         extra = {p.name for p in output.iterdir()} - PUBLIC_FILES
